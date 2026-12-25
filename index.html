@@ -10,7 +10,7 @@
     h3 { margin: 0 0 12px; color: #1b5e20; font-size: 18px; }
     label { font-size: 13px; font-weight: bold; color: #444; display: block; margin-top: 8px; }
     input, select, button { width: 100%; padding: 10px; margin-top: 4px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
-    select:disabled { background: #e9ecef; color: #333; font-weight: bold; }
+    select:disabled, input[readonly] { background: #e9ecef; color: #1b5e20; font-weight: bold; }
     .row { display: flex; gap: 10px; }
     .row > div { flex: 1; }
     button { background: #1e7e34; color: #fff; border: none; font-weight: bold; margin-top: 15px; cursor: pointer; }
@@ -109,7 +109,7 @@
       </div>
       <div>
         <label>Milk Qty (Liters)</label>
-        <input type="number" id="qty" step="0.1" placeholder="0.0">
+        <input type="number" id="qty" step="0.1" placeholder="0.0" oninput="calculateTotal()">
       </div>
     </div>
 
@@ -124,8 +124,16 @@
       </div>
     </div>
 
-    <label>Total Price (₹)</label>
-    <input type="number" id="totalPrice" step="0.01" placeholder="कुल राशि डालें">
+    <div class="row">
+      <div>
+        <label>Rate per Liter (₹)</label>
+        <input type="number" id="rate" step="0.01" placeholder="e.g. 42.50" oninput="calculateTotal()">
+      </div>
+      <div>
+        <label>Total Price (₹) [Auto]</label>
+        <input type="number" id="totalPrice" step="0.01" placeholder="0.00" readonly>
+      </div>
+    </div>
 
     <button onclick="saveData()" id="btn">Data Save Karein</button>
   </div>
@@ -136,9 +144,9 @@
   
   const PINS = {
     "999999": "MASTER",
-    "111110": "Dairy Farm 1",
-    "222200": "Dairy Farm 2",
-    "333000": "Dairy Farm 3"
+    "111111": "Dairy Farm 1",
+    "222222": "Dairy Farm 2",
+    "333333": "Dairy Farm 3"
   };
 
   let currentRole = "";
@@ -147,6 +155,13 @@
   const todayLocal = new Date().toLocaleDateString('en-CA');
   document.getElementById('date').value = todayLocal;
   document.getElementById('filterDate').value = todayLocal;
+
+  function calculateTotal() {
+    const qty = parseFloat(document.getElementById('qty').value) || 0;
+    const rate = parseFloat(document.getElementById('rate').value) || 0;
+    const total = qty * rate;
+    document.getElementById('totalPrice').value = total > 0 ? total.toFixed(2) : "";
+  }
 
   function showAllDates() {
     document.getElementById('filterDate').value = "";
@@ -195,9 +210,10 @@
 
   async function saveData() {
     const qty = document.getElementById('qty').value;
+    const rate = document.getElementById('rate').value;
     const totalPrice = document.getElementById('totalPrice').value;
-    if (!qty || !totalPrice) {
-      alert("कृपया Milk Qty और Total Price जरूर भरें।");
+    if (!qty || !rate) {
+      alert("कृपया Milk Qty और Rate जरूर भरें।");
       return;
     }
 
@@ -213,6 +229,7 @@
       qty: qty,
       fat: document.getElementById('fat').value,
       snf: document.getElementById('snf').value,
+      rate: rate,
       totalPrice: totalPrice
     };
 
@@ -227,6 +244,7 @@
       document.getElementById('qty').value = "";
       document.getElementById('fat').value = "";
       document.getElementById('snf').value = "";
+      document.getElementById('rate').value = "";
       document.getElementById('totalPrice').value = "";
       setTimeout(loadSummary, 1000);
     } catch (err) {
@@ -251,21 +269,18 @@
     if (!rawDate) return "";
     const d = new Date(rawDate);
     if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString('en-CA');
-    }
-    return rawDate.toString().split('T')[0];
-  }
-
-  function renderSummary() {
-    const selectedFarm = document.getElementById('filterFarm').value;
-    const selectedDate = document.getElementById('filterDate').value;
-    const selectedShift = document.getElementById('filterShift').value;
-    
-    let totalQty = 0, totalPrice = 0, fatSum = 0, snfSum = 0, fatCount = 0, snfCount = 0;
-
-    allRecords.forEach(r => {
-      const farmMatch = (selectedFarm === "ALL" || r.farm === selectedFarm);
-      const recordDate = formatRecordDate(r.date);
+return d.toLocaleDateString('en-CA');
+}
+return rawDate.toString().split('T')[0];
+}
+function renderSummary() {
+const selectedFarm = document.getElementById('filterFarm').value;
+const selectedDate = document.getElementById('filterDate').value;
+const selectedShift = document.getElementById('filterShift').value;
+let totalQty = 0, totalPrice = 0, fatSum = 0, snfSum = 0, fatCount = 0, snfCount = 0;
+allRecords.forEach(r => {
+const farmMatch = (selectedFarm === "ALL" || r.farm === selectedFarm);
+const recordDate = formatRecordDate(r.date);
 const dateMatch = (!selectedDate || recordDate === selectedDate);
 const shiftMatch = (selectedShift === "ALL" || r.shift === selectedShift);
 if (farmMatch && dateMatch && shiftMatch) {
@@ -283,4 +298,3 @@ document.getElementById('avgSnf').innerText = (snfCount ? (snfSum / snfCount).to
 </script>
 </body>
 </html>
-
