@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vishal Dairy - Sales & Feed Billing</title>
+  <style>
+    body { font-family: sans-serif; max-width: 580px; margin: 15px auto; padding: 12px; background: #f4f6f9; }
+    .card { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 14px; }
+    h3 { margin: 0 0 12px; color: #0d47a1; font-size: 18px; }
+    label { font-size: 13px; font-weight: bold; color: #444; display: block; margin-top: 8px; }
+    input, select, button { width: 100%; padding: 10px; margin-top: 4px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
+    input[readonly] { background: #e9ecef; color: #0d47a1; font-weight: bold; }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    button { background: #1565c0; color: #fff; border: none; font-weight: bold; margin-top: 15px; cursor: pointer; }
+    button:disabled { background: #888; }
+    .logout-btn { background: #d32f2f; padding: 6px 12px; font-size: 13px; width: auto; margin-top: 0; float: right; }
+    .csv-btn { background: #1e7e34; padding: 7px 12px; font-size: 13px; width: auto; margin-top: 0; }
+    .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .list-header h3 { margin: 0; }
+    .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; background: #e3f2fd; padding: 12px; border-radius: 8px; text-align: center; margin-top: 10px; }
+    .summary div { background: #fff; padding: 8px; border-radius: 6px; }
+    .summary small { color: #555; font-size: 12px; }
+    .summary strong { font-size: 16px; }
+    #lockScreen { text-align: center; padding: 30px 15px; }
+    #appContent { display: none; }
+    .filter-links { display: flex; justify-content: space-between; margin-top: 6px; margin-bottom: 8px; }
+    .filter-links a { font-size: 13px; color: #1565c0; font-weight: bold; text-decoration: none; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid #d0d7de; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th { background: #0d47a1; color: #fff; padding: 9px 10px; white-space: nowrap; }
+    td { padding: 8px 10px; border-bottom: 1px solid #e0e0e0; white-space: nowrap; }
+    tr:nth-child(even) { background: #f8fafd; }
+    .paid { color: #1e7e34; font-weight: bold; }
+    .pending { color: #d32f2f; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div id="lockScreen" class="card">
+  <h3>Sales & Feed Portal Login</h3>
+  <p style="font-size:14px; color:#555;">6-अंकों का PIN डालें</p>
+  <input type="password" id="pinInput" inputmode="numeric" maxlength="6" placeholder="******" style="text-align:center; font-size:22px; letter-spacing:8px;" onkeyup="if(this.value.length===6) checkPin();">
+  <button onclick="checkPin()">Unlock Karein</button>
+</div>
+
+<div id="appContent">
+  <div class="card">
+    <button class="logout-btn" onclick="logout()">Lock</button>
+    <h3>Sales & Udhaar Summary</h3>
+
+    <div class="row" style="margin-bottom: 8px;">
+      <div>
+        <label style="margin-top:0;">Category चुनें</label>
+        <select id="filterCat" onchange="renderSales()">
+          <option value="ALL">सभी (Milk + Feed)</option>
+          <option value="Milk Product">Milk Products (दूध/खोया/पनीर)</option>
+          <option value="Animal Feed">Animal Feed (पशु आहार/खली)</option>
+        </select>
+      </div>
+      <div>
+        <label style="margin-top:0;">Payment Status</label>
+        <select id="filterStatus" onchange="renderSales()">
+          <option value="ALL">सभी (Paid + Udhaar)</option>
+          <option value="Paid">Paid (जमा)</option>
+          <option value="Pending">Pending (उधार / बाकी)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label style="margin-top:0;">Start Date</label>
+        <input type="date" id="startDate" onchange="renderSales()">
+      </div>
+      <div>
+        <label style="margin-top:0;">End Date</label>
+        <input type="date" id="endDate" onchange="renderSales()">
+      </div>
+    </div>
+
+    <div class="filter-links">
+      <a href="javascript:void(0)" onclick="setToday()">आज की बिक्री (Today)</a>
+      <a href="javascript:void(0)" onclick="showAllDates()">सभी तारीखें (All Dates)</a>
+    </div>
+
+    <div class="summary">
+      <div><small>कुल बिक्री (Total Sales)</small><br><strong id="totSales" style="color:#0d47a1;">₹0</strong></div>
+      <div><small>कुल वजन / मात्रा (Qty)</small><br><strong id="totQty" style="color:#333;">0</strong></div>
+      <div><small>जमा राशि (Paid)</small><br><strong id="totPaid" style="color:#1e7e34;">₹0</strong></div>
+      <div><small>उधार बाकी (Pending)</small><br><strong id="totPending" style="color:#d32f2f;">₹0</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>नया बिक्री बिल (New Sale Entry)</h3>
+    <div class="row">
+      <div>
+        <label>Date</label>
+        <input type="date" id="date" required>
+      </div>
+      <div>
+        <label>Category</label>
+        <select id="category" onchange="updateItems()">
+          <option value="Milk Product">Milk Product</option>
+          <option value="Animal Feed">Animal Feed (पशु आहार)</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Item चुनें</label>
+    <select id="item"></select>
+
+    <div class="row">
+      <div>
+        <label>Customer Name (ग्राहक का नाम)</label>
+        <input type="text" id="custName" placeholder="नाम या Cash">
+      </div>
+      <div>
+        <label>Address (पता / गाँव)</label>
+        <input type="text" id="custAddress" placeholder="गाँव / पता">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Quantity (Kg / L / Bag)</label>
+        <input type="number" id="qty" step="0.1" placeholder="0.0" oninput="calcTotal()">
+      </div>
+      <div>
+        <label>Rate (₹)</label>
+        <input type="number" id="rate" step="0.01" placeholder="0.00" oninput="calcTotal()">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Total Price (₹) [Auto]</label>
+        <input type="number" id="totalPrice" step="0.01" placeholder="0.00" readonly>
+      </div>
+      <div>
+        <label>Payment Status</label>
+        <select id="status">
+          <option value="Paid">Paid (जमा हो गया)</option>
+          <option value="Pending">Pending (उधार / बाकी)</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Notes / Mobile (Optional)</label>
+    <input type="text" id="notes" placeholder="मोबाइल नंबर या टिप्पणी">
+
+    <button onclick="saveSale()" id="btn">Sale Save Karein</button>
+  </div>
+
+  <div class="card">
+    <div class="list-header">
+      <h3>Sales List (<span id="entryCount">0</span>)</h3>
+      <button class="csv-btn" onclick="downloadCSV()">Excel Download</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Item</th>
+            <th>Customer & Address</th>
+            <th>Qty</th>
+            <th>Rate</th>
+            <th>Total (₹)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="salesBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxHX7dQ-9Q_jPhC54kjswzc61hDmNjH_kzWMouufQZ7sTVJzzRdrIMORCDvGev-eO74fw/exec";
+  const SALES_PIN = "000000";
+
+  const ITEMS_LIST = {
+    "Milk Product": [
+      "Khoya (खोया)",
+      "Paneer (पनीर)",
+      "Ghee (घी)",
+      "Cream (क्रीम)",
+      "Cow Milk (गाय का दूध)",
+      "Buffalo Milk (भैंस का दूध)"
+    ],
+    "Animal Feed": [
+      "Pashu Aahar Cattle Feed (पशु आहार)",
+      "Tisi Khalli (तीसी खली)",
+      "Mustard Khali (सरसों खली)",
+      "Chokar (चोकर)"
+    ]
+  };
+
+  let allSales = [];
+  let filteredSales = [];
+
+  const todayLocal = new Date().toLocaleDateString('en-CA');
+  document.getElementById('date').value = todayLocal;
+  document.getElementById('startDate').value = todayLocal;
+  document.getElementById('endDate').value = todayLocal;
+
+  function updateItems() {
+    const cat = document.getElementById('category').value;
+    const itemSelect = document.getElementById('item');
+    itemSelect.innerHTML = "";
+    ITEMS_LIST[cat].forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      itemSelect.appendChild(opt);
+    });
+  }
+  updateItems();
+
+  function calcTotal() {
+    const q = parseFloat(document.getElementById('qty').value) || 0;
+    const r = parseFloat(document.getElementById('rate').value) || 0;
+    const tot = q * r;
+    document.getElementById('totalPrice').value = tot > 0 ? tot.toFixed(2) : "";
+  }
+
+  function setToday() {
+    const t = new Date().toLocaleDateString('en-CA');
+    document.getElementById('startDate').value = t;
+    document.getElementById('endDate').value = t;
+    renderSales();
+  }
+
+  function showAllDates() {
+    document.getElementById('startDate').value = "";
+    document.getElementById('endDate').value = "";
+    renderSales();
+  }
+
+  function checkPin() {
+    if (document.getElementById('pinInput').value === SALES_PIN) {
+      document.getElementById('lockScreen').style.display = 'none';
+      document.getElementById('appContent').style.display = 'block';
+      loadSales();
+    } else {
+      alert("गलत PIN!");
+      document.getElementById('pinInput').value = "";
+    }
+  }
+
+  function logout() {
+    document.getElementById('pinInput').value = "";
+    document.getElementById('appContent').style.display = 'none';
+    document.getElementById('lockScreen').style.display = 'block';
+  }
+
+  async function saveSale() {
+    const qty = document.getElementById('qty').value;
+    const rate = document.getElementById('rate').value;
+    const totalPrice = document.getElementById('totalPrice').value;
+if (!qty || !rate) {
+alert("कृपया Quantity और Rate जरूर भरें।");
+return;
+}
+const cName = document.getElementById('custName').value.trim() || "Cash";
+const cAddr = document.getElementById('custAddress').value.trim();
+const combinedCustomer = cAddr ? (cName + " (" + cAddr + ")") : cName;
+const btn = document.getElementById('btn');
+btn.disabled = true;
+btn.innerText = "Saving...";
+const payload = {
+type: "SALES",
+date: document.getElementById('date').value,
+category: document.getElementById('category').value,
+item: document.getElementById('item').value,
+customer: combinedCustomer,
+qty: qty,
+rate: rate,
+totalPrice: totalPrice,
+status: document.getElementById('status').value,
+notes: document.getElementById('notes').value
+};
+try {
+await fetch(SCRIPT_URL, {
+method: "POST",
+mode: "no-cors",
+body: JSON.stringify(payload)
+});
+alert("Sale Entry Save Ho Gayi!");
+document.getElementById('custName').value = "";
+document.getElementById('custAddress').value = "";
+document.getElementById('qty').value = "";
+document.getElementById('rate').value = "";
+document.getElementById('totalPrice').value = "";
+document.getElementById('notes').value = "";
+setTimeout(loadSales, 1000);
+} catch (e) {
+alert("Error: Save nahi ho paya.");
+}
+btn.disabled = false;
+btn.innerText = "Sale Save Karein";
+}
+async function loadSales() {
+try {
+const res = await fetch(SCRIPT_URL + "?type=SALES");
+allSales = await res.json();
+renderSales();
+} catch (e) {
+console.log(e);
+}
+}
+function formatDate(raw) {
+if (!raw) return "";
+const d = new Date(raw);
+return !isNaN(d.getTime()) ? d.toLocaleDateString('en-CA') : raw.toString().split('T')[0];
+}
+function renderSales() {
+const cat = document.getElementById('filterCat').value;
+const st = document.getElementById('filterStatus').value;
+const start = document.getElementById('startDate').value;
+const end = document.getElementById('endDate').value;
+let totSales = 0, totQty = 0, totPaid = 0, totPending = 0;
+filteredSales = [];
+allSales.forEach(r => {
+const cMatch = (cat === "ALL" || r.category === cat);
+const sMatch = (st === "ALL" || r.status === st);
+const dStr = formatDate(r.date);
+const dMatch = (!start || dStr >= start) && (!end || dStr <= end);
+if (cMatch && sMatch && dMatch) {
+const amt = parseFloat(r.totalPrice) || 0;
+totSales += amt;
+totQty += parseFloat(r.qty) || 0;
+if (r.status === "Pending") totPending += amt;
+else totPaid += amt;
+filteredSales.push({ ...r, cleanDate: dStr });
+}
+});
+document.getElementById('totSales').innerText = "₹" + totSales.toFixed(2);
+document.getElementById('totQty').innerText = totQty.toFixed(1);
+document.getElementById('totPaid').innerText = "₹" + totPaid.toFixed(2);
+document.getElementById('totPending').innerText = "₹" + totPending.toFixed(2);
+const tbody = document.getElementById('salesBody');
+tbody.innerHTML = "";
+document.getElementById('entryCount').innerText = filteredSales.length;
+filteredSales.slice().reverse().forEach(item => {
+const tr = document.createElement('tr');
+const cols = [
+item.cleanDate,
+item.item,
+item.customer || "Cash",
+parseFloat(item.qty || 0).toFixed(1),
+"₹" + parseFloat(item.rate || 0).toFixed(2),
+"₹" + parseFloat(item.totalPrice || 0).toFixed(2),
+item.status
+];
+cols.forEach((val, idx) => {
+const td = document.createElement('td');
+td.textContent = val;
+if (idx === 5) td.style.fontWeight = "bold";
+if (idx === 6) td.className = (val === "Pending") ? "pending" : "paid";
+tr.appendChild(td);
+});
+tbody.appendChild(tr);
+});
+}
+function downloadCSV() {
+if (!filteredSales.length) {
+alert("डाउनलोड करने के लिए कोई डेटा नहीं है।");
+return;
+}
+var lines = ["Date,Category,Item,Customer Name & Address,Qty,Rate,Total Price,Status,Notes"];
+var sumTotal = 0;
+for (var i = 0; i < filteredSales.length; i++) {
+var x = filteredSales[i];
+var t = parseFloat(x.totalPrice || 0);
+sumTotal += t;
+lines.push([
+x.cleanDate,
+'"' + x.category + '"',
+'"' + x.item + '"',
+'"' + (x.customer || "Cash") + '"',
+parseFloat(x.qty || 0).toFixed(1),
+parseFloat(x.rate || 0).toFixed(2),
+t.toFixed(2),
+x.status,
+'"' + (x.notes || "") + '"'
+].join(","));
+}
+lines.push("TOTAL,,,,,," + sumTotal.toFixed(2) + ",,");
+var csvContent = "\uFEFF" + lines.join("\r\n");
+var encodedUri = "data:text/csv;charset=utf-8," + encodeURIComponent(csvContent);
+var link = document.createElement("a");
+link.setAttribute("href", encodedUri);
+link.setAttribute("download", "Vishal_Dairy_Sales_Report.csv");
+document.body.appendChild(link);
+link.click();
+document.body.removeChild(link);
+}
+</script>
+</body>
+</html>
