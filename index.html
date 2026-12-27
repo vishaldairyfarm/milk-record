@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>3 Dairy Farms - Milk Collection</title>
   <style>
-    body { font-family: sans-serif; max-width: 520px; margin: 15px auto; padding: 12px; background: #f0f4f3; }
+    body { font-family: sans-serif; max-width: 560px; margin: 15px auto; padding: 12px; background: #f0f4f3; }
     .card { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 14px; }
     h3 { margin: 0 0 12px; color: #1b5e20; font-size: 18px; }
     label { font-size: 13px; font-weight: bold; color: #444; display: block; margin-top: 8px; }
@@ -16,6 +16,9 @@
     button { background: #1e7e34; color: #fff; border: none; font-weight: bold; margin-top: 15px; cursor: pointer; }
     button:disabled { background: #888; }
     .logout-btn { background: #d32f2f; padding: 6px 12px; font-size: 13px; width: auto; margin-top: 0; float: right; }
+    .csv-btn { background: #0d6efd; padding: 7px 12px; font-size: 13px; width: auto; margin-top: 0; }
+    .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .list-header h3 { margin: 0; }
     .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; background: #e8f5e9; padding: 12px; border-radius: 8px; text-align: center; margin-top: 10px; }
     .summary div { background: #fff; padding: 8px; border-radius: 6px; }
     .summary small { color: #555; font-size: 12px; }
@@ -23,6 +26,14 @@
     #lockScreen { text-align: center; padding: 30px 15px; }
     #appContent { display: none; }
     .badge { display: inline-block; background: #e8f5e9; color: #1b5e20; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
+    .filter-links { display: flex; justify-content: space-between; margin-top: 6px; margin-bottom: 8px; }
+    .filter-links a { font-size: 13px; color: #1e7e34; font-weight: bold; text-decoration: none; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid #d0d7de; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th { background: #1b5e20; color: #fff; padding: 9px 10px; white-space: nowrap; border-right: 1px solid #2e7d32; }
+    td { padding: 8px 10px; border-bottom: 1px solid #e0e0e0; border-right: 1px solid #e8e8e8; white-space: nowrap; }
+    tr:nth-child(even) { background: #f8fbf8; }
+    .empty-msg { text-align: center; color: #777; padding: 15px; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -40,31 +51,40 @@
     <div id="roleBadge" class="badge">Logged In</div>
     <h3>Live Summary Report</h3>
     
-    <label style="margin-top:0;">फार्म चुनें (Farm)</label>
-    <select id="filterFarm" onchange="renderSummary()" style="margin-bottom: 8px;">
-      <option value="ALL">सभी डेयरी फार्म (All)</option>
-      <option value="Dairy Farm 1">Dairy Farm 1 (बिचली भेलारी)</option>
-      <option value="Dairy Farm 2">Dairy Farm 2 (सरांव टोला)</option>
-      <option value="Dairy Farm 3">Dairy Farm 3 (खैराही)</option>
-    </select>
-
     <div class="row" style="margin-bottom: 8px;">
-      <div>
-        <label style="margin-top:0;">तारीख चुनें (Date)</label>
-        <input type="date" id="filterDate" onchange="renderSummary()">
+      <div style="flex: 1.4;">
+        <label style="margin-top:0;">फार्म चुनें (Farm)</label>
+        <select id="filterFarm" onchange="renderSummary()">
+          <option value="ALL">सभी डेयरी फार्म (All)</option>
+          <option value="Dairy Farm 1">Dairy Farm 1 (बिचली भेलारी)</option>
+          <option value="Dairy Farm 2">Dairy Farm 2 (सरांव टोला)</option>
+          <option value="Dairy Farm 3">Dairy Farm 3 (खैराही)</option>
+        </select>
       </div>
-      <div>
-        <label style="margin-top:0;">शिफ्ट चुनें (Shift)</label>
+      <div style="flex: 1;">
+        <label style="margin-top:0;">शिफ्ट (Shift)</label>
         <select id="filterShift" onchange="renderSummary()">
-          <option value="ALL">सभी शिफ्ट (All)</option>
+          <option value="ALL">सभी (All)</option>
           <option value="Morning">Morning (सुबह)</option>
           <option value="Evening">Evening (शाम)</option>
         </select>
       </div>
     </div>
+
+    <div class="row">
+      <div>
+        <label style="margin-top:0;">Start Date (कब से)</label>
+        <input type="date" id="startDate" onchange="renderSummary()">
+      </div>
+      <div>
+        <label style="margin-top:0;">End Date (कब तक)</label>
+        <input type="date" id="endDate" onchange="renderSummary()">
+      </div>
+    </div>
     
-    <div style="text-align: right; margin-bottom: 8px;">
-      <a href="javascript:void(0)" onclick="showAllDates()" style="font-size: 13px; color: #1e7e34; font-weight: bold; text-decoration: none;">सभी तारीखों का कुल हिसाब देखें (All Dates)</a>
+    <div class="filter-links">
+      <a href="javascript:void(0)" onclick="setToday()">आज का हिसाब (Today)</a>
+      <a href="javascript:void(0)" onclick="showAllDates()">सभी तारीखें (All Dates)</a>
     </div>
 
     <div class="summary">
@@ -137,6 +157,30 @@
 
     <button onclick="saveData()" id="btn">Data Save Karein</button>
   </div>
+
+  <div class="card">
+    <div class="list-header">
+      <h3>Entries List (<span id="entryCount">0</span>)</h3>
+      <button class="csv-btn" onclick="downloadCSV()">Excel (CSV) Download</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Farm</th>
+            <th>Shift</th>
+            <th>Type</th>
+            <th>Qty (L)</th>
+            <th>Fat / SNF</th>
+            <th>Rate</th>
+            <th>Total (₹)</th>
+          </tr>
+        </thead>
+        <tbody id="recordsBody"></tbody>
+      </table>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -149,12 +193,20 @@
     "333333": "Dairy Farm 3"
   };
 
+  const FARM_LABELS = {
+    "Dairy Farm 1": "बिचली भेलारी",
+    "Dairy Farm 2": "सरांव टोला",
+    "Dairy Farm 3": "खैराही"
+  };
+
   let currentRole = "";
   let allRecords = [];
+  let currentFiltered = [];
   
   const todayLocal = new Date().toLocaleDateString('en-CA');
   document.getElementById('date').value = todayLocal;
-  document.getElementById('filterDate').value = todayLocal;
+  document.getElementById('startDate').value = todayLocal;
+  document.getElementById('endDate').value = todayLocal;
 
   function calculateTotal() {
     const qty = parseFloat(document.getElementById('qty').value) || 0;
@@ -163,8 +215,16 @@
     document.getElementById('totalPrice').value = total > 0 ? total.toFixed(2) : "";
   }
 
+  function setToday() {
+    const t = new Date().toLocaleDateString('en-CA');
+    document.getElementById('startDate').value = t;
+    document.getElementById('endDate').value = t;
+    renderSummary();
+  }
+
   function showAllDates() {
-    document.getElementById('filterDate').value = "";
+    document.getElementById('startDate').value = "";
+    document.getElementById('endDate').value = "";
     renderSummary();
   }
 
@@ -191,109 +251,194 @@
       badge.innerText = "Master Admin (सभी फार्म)";
       filterFarm.value = "ALL";
       filterFarm.disabled = false;
-      entryFarm.disabled = false;
-    } else {
-      badge.innerText = currentRole + " Staff";
-      filterFarm.value = currentRole;
-      filterFarm.disabled = true;
-      entryFarm.value = currentRole;
-      entryFarm.disabled = true;
-    }
-  }
-
-  function logout() {
-    currentRole = "";
-    document.getElementById('pinInput').value = "";
-    document.getElementById('appContent').style.display = 'none';
-    document.getElementById('lockScreen').style.display = 'block';
-  }
-
-  async function saveData() {
-    const qty = document.getElementById('qty').value;
-    const rate = document.getElementById('rate').value;
-    const totalPrice = document.getElementById('totalPrice').value;
-    if (!qty || !rate) {
-      alert("कृपया Milk Qty और Rate जरूर भरें।");
-      return;
-    }
-
-    const btn = document.getElementById('btn');
-    btn.disabled = true;
-    btn.innerText = "Saving...";
-
-    const payload = {
-      date: document.getElementById('date').value,
-      farm: document.getElementById('farm').value,
-      shift: document.getElementById('shift').value,
-      milkType: document.getElementById('milkType').value,
-      qty: qty,
-      fat: document.getElementById('fat').value,
-      snf: document.getElementById('snf').value,
-      rate: rate,
-      totalPrice: totalPrice
-    };
-
-    try {
-      await fetch(SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify(payload)
-      });
-
-      alert("Entry Save Ho Gayi!");
-      document.getElementById('qty').value = "";
-      document.getElementById('fat').value = "";
-      document.getElementById('snf').value = "";
-      document.getElementById('rate').value = "";
-      document.getElementById('totalPrice').value = "";
-      setTimeout(loadSummary, 1000);
-    } catch (err) {
-      alert("Error: Data save nahi ho paya. Internet check karein.");
-    }
-
-    btn.disabled = false;
-    btn.innerText = "Data Save Karein";
-  }
-
-  async function loadSummary() {
-    try {
-      const res = await fetch(SCRIPT_URL);
-      allRecords = await res.json();
-      renderSummary();
-    } catch (e) {
-      console.log("Summary load error:", e);
-    }
-  }
-
-  function formatRecordDate(rawDate) {
-    if (!rawDate) return "";
-    const d = new Date(rawDate);
-    if (!isNaN(d.getTime())) {
+entryFarm.disabled = false;
+} else {
+badge.innerText = currentRole + " (" + FARM_LABELS[currentRole] + ")";
+filterFarm.value = currentRole;
+filterFarm.disabled = true;
+entryFarm.value = currentRole;
+entryFarm.disabled = true;
+}
+}
+function logout() {
+currentRole = "";
+document.getElementById('pinInput').value = "";
+document.getElementById('appContent').style.display = 'none';
+document.getElementById('lockScreen').style.display = 'block';
+}
+async function saveData() {
+const qty = document.getElementById('qty').value;
+const rate = document.getElementById('rate').value;
+const totalPrice = document.getElementById('totalPrice').value;
+if (!qty || !rate) {
+alert("कृपया Milk Qty और Rate जरूर भरें।");
+return;
+}
+const btn = document.getElementById('btn');
+btn.disabled = true;
+btn.innerText = "Saving...";
+const payload = {
+date: document.getElementById('date').value,
+farm: document.getElementById('farm').value,
+shift: document.getElementById('shift').value,
+milkType: document.getElementById('milkType').value,
+qty: qty,
+fat: document.getElementById('fat').value,
+snf: document.getElementById('snf').value,
+rate: rate,
+totalPrice: totalPrice
+};
+try {
+await fetch(SCRIPT_URL, {
+method: "POST",
+mode: "no-cors",
+body: JSON.stringify(payload)
+});
+alert("Entry Save Ho Gayi!");
+document.getElementById('qty').value = "";
+document.getElementById('fat').value = "";
+document.getElementById('snf').value = "";
+document.getElementById('rate').value = "";
+document.getElementById('totalPrice').value = "";
+setTimeout(loadSummary, 1000);
+} catch (err) {
+alert("Error: Data save nahi ho paya. Internet check karein.");
+}
+btn.disabled = false;
+btn.innerText = "Data Save Karein";
+}
+async function loadSummary() {
+try {
+const res = await fetch(SCRIPT_URL);
+allRecords = await res.json();
+renderSummary();
+} catch (e) {
+console.log("Summary load error:", e);
+}
+}
+function formatRecordDate(rawDate) {
+if (!rawDate) return "";
+const d = new Date(rawDate);
+if (!isNaN(d.getTime())) {
 return d.toLocaleDateString('en-CA');
 }
 return rawDate.toString().split('T')[0];
 }
 function renderSummary() {
 const selectedFarm = document.getElementById('filterFarm').value;
-const selectedDate = document.getElementById('filterDate').value;
 const selectedShift = document.getElementById('filterShift').value;
+const start = document.getElementById('startDate').value;
+const end = document.getElementById('endDate').value;
 let totalQty = 0, totalPrice = 0, fatSum = 0, snfSum = 0, fatCount = 0, snfCount = 0;
+currentFiltered = [];
 allRecords.forEach(r => {
 const farmMatch = (selectedFarm === "ALL" || r.farm === selectedFarm);
-const recordDate = formatRecordDate(r.date);
-const dateMatch = (!selectedDate || recordDate === selectedDate);
 const shiftMatch = (selectedShift === "ALL" || r.shift === selectedShift);
-if (farmMatch && dateMatch && shiftMatch) {
+const recordDate = formatRecordDate(r.date);
+const afterStart = (!start || recordDate >= start);
+const beforeEnd = (!end || recordDate <= end);
+if (farmMatch && shiftMatch && afterStart && beforeEnd) {
 totalQty += parseFloat(r.qty) || 0;
 totalPrice += parseFloat(r.totalPrice) || 0;
 if (r.fat) { fatSum += parseFloat(r.fat); fatCount++; }
 if (r.snf) { snfSum += parseFloat(r.snf); snfCount++; }
+currentFiltered.push({ ...r, cleanDate: recordDate });
 }
 });
 document.getElementById('totQty').innerText = totalQty.toFixed(1) + " L";
 document.getElementById('totPrice').innerText = "₹" + totalPrice.toFixed(2);
 document.getElementById('avgFat').innerText = (fatCount ? (fatSum / fatCount).toFixed(1) : 0) + "%";
 document.getElementById('avgSnf').innerText = (snfCount ? (snfSum / snfCount).toFixed(1) : 0) + "%";
+const tbody = document.getElementById('recordsBody');
+tbody.innerHTML = "";
+document.getElementById('entryCount').innerText = currentFiltered.length;
+if (currentFiltered.length === 0) {
+const emptyTr = document.createElement('tr');
+const emptyTd = document.createElement('td');
+emptyTd.colSpan = 8;
+emptyTd.className = 'empty-msg';
+emptyTd.textContent = 'चुनी गई तारीख या फ़िल्टर में कोई एंट्री नहीं मिली।';
+emptyTr.appendChild(emptyTd);
+tbody.appendChild(emptyTr);
+return;
+}
+currentFiltered.slice().reverse().forEach(item => {
+const tr = document.createElement('tr');
+const farmShort = FARM_LABELS[item.farm] || item.farm;
+const fatSnf = (item.fat || "-") + " / " + (item.snf || "-");
+const cells = [
+{ text: item.cleanDate, bold: false },
+{ text: farmShort, bold: false },
+{ text: item.shift, bold: false },
+{ text: item.milkType, bold: false },
+{ text: parseFloat(item.qty || 0).toFixed(1), bold: true },
+{ text: fatSnf, bold: false },
+{ text: "₹" + parseFloat(item.rate || 0).toFixed(2), bold: false },
+{ text: "₹" + parseFloat(item.totalPrice || 0).toFixed(2), bold: true }
+];
+cells.forEach(c => {
+const td = document.createElement('td');
+if (c.bold) {
+const strong = document.createElement('strong');
+strong.textContent = c.text;
+td.appendChild(strong);
+} else {
+td.textContent = c.text;
+}
+tr.appendChild(td);
+});
+tbody.appendChild(tr);
+});
+}
+function downloadCSV() {
+  if (!currentFiltered || currentFiltered.length === 0) {
+    alert("डाउनलोड करने के लिए कोई डेटा नहीं है।");
+    return;
+  }
+
+  var csvLines = [];
+  csvLines.push("Date,Farm,Shift,Milk Type,Qty (Liters),Fat %,SNF %,Rate (Rs),Total Price (Rs)");
+
+  var sumQty = 0;
+  var sumTotal = 0;
+
+  for (var i = 0; i < currentFiltered.length; i++) {
+    var item = currentFiltered[i];
+    var farmName = FARM_LABELS[item.farm] || item.farm;
+    var qty = parseFloat(item.qty || 0);
+    var total = parseFloat(item.totalPrice || 0);
+    sumQty += qty;
+    sumTotal += total;
+
+    var row = [
+      item.cleanDate,
+      '"' + farmName + '"',
+      item.shift,
+      item.milkType,
+      qty.toFixed(1),
+      item.fat || 0,
+      item.snf || 0,
+      parseFloat(item.rate || 0).toFixed(2),
+      total.toFixed(2)
+    ];
+    csvLines.push(row.join(","));
+  }
+
+  csvLines.push("TOTAL,,,," + sumQty.toFixed(1) + ",,,," + sumTotal.toFixed(2));
+
+  var csvContent = "\uFEFF" + csvLines.join("\r\n");
+  var farmTag = document.getElementById('filterFarm').value.replace(/\s+/g, '_');
+  var startTag = document.getElementById('startDate').value || "All";
+  var endTag = document.getElementById('endDate').value || "All";
+  var fileName = "Dairy_Report_" + farmTag + "_" + startTag + "_to_" + endTag + ".csv";
+
+  var encodedUri = "data:text/csv;charset=utf-8," + encodeURIComponent(csvContent);
+  var link = document.createElement("a");
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", fileName);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 </script>
 </body>
